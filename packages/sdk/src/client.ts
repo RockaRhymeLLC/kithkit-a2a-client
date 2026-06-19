@@ -1180,8 +1180,16 @@ export class A2ANetwork extends EventEmitter {
   /** Update the local contacts cache for a specific community. */
   private updateContactsCache(contacts: RelayContact[], communityName?: string): void {
     const name = communityName || this.communities[0].name;
+    // Deduplicate by agent — relay may return duplicate registrations for peers
+    // registered on multiple relay instances pre-unification.
+    const seen = new Set<string>();
+    const deduped = contacts.filter((c) => {
+      if (seen.has(c.agent)) return false;
+      seen.add(c.agent);
+      return true;
+    });
     const cache: CacheData = {
-      contacts: contacts.map((c) => ({
+      contacts: deduped.map((c) => ({
         username: c.agent,
         publicKey: c.publicKey,
         endpoint: c.endpoint,
